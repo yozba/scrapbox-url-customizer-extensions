@@ -5,7 +5,10 @@
  * and REST helpers from separate entry points, so its version appears twice
  * here but nowhere else in the application source.
  */
-export { insertText } from "jsr:@cosense/std@^0.29.16/browser/dom";
+export {
+  insertText,
+  takeSelection,
+} from "jsr:@cosense/std@^0.29.16/browser/dom";
 export {
   getGyazoToken,
   getProject,
