@@ -7,11 +7,9 @@
 
 ### 1. Cosense UserScript（本体）
 
-最初に次のURLを開き、生成されたコードをCosenseのUserScriptページへ貼り付けます。
-
-```text
-https://scrapbox-bundler.vercel.app/?url=https://raw.githubusercontent.com/yozba/scrapbox-url-customizer-extensions/main/src/main.ts&bundle&minify&run&reload
-```
+1. [最新版のコードを開く](https://github.com/yozba/scrapbox-url-customizer-extensions/blob/dist/scrapbox-url-customizer.js)
+2. ファイル右上の「Copy raw file」でコード全体をコピーします。
+3. CosenseのUserScriptページに貼り付けます。更新時は以前のコードを置き換えます。
 
 Popup MenuでURLを含む範囲を選択し、`URL`を押す使い方は本家と同じです。
 
@@ -54,7 +52,7 @@ Tampermonkey内でCookieの `ct0` を読み取り、Xの固定APIにだけ送信
 Cookie文字列をCosenseページへ公開・保存しません。利用するには同じブラウザで
 `https://x.com/` へログインし、Cookie読み取り権限を許可します。
 
-Xの新しい配信形式に対応するには、Cosense側のUserScriptを再生成し、
+Xの新しい配信形式に対応するには、Cosense側のUserScriptを最新版に置き換え、
 TampermonkeyのX Auth Bridgeも0.3.0以降に更新してください。
 
 **インストール:**
@@ -162,7 +160,7 @@ Misskey対応にはMisskey Public API Bridgeが必要です。
 
 ## 開発
 
-[Deno](https://deno.com/) 2を使います。
+[Deno](https://deno.com/) 2を使います。CIでは2.9.8を使用しています。
 
 実行時依存のバージョン指定は [`src/deps`](./src/deps) に、テスト専用依存は
 [`test_deps.ts`](./test_deps.ts)
@@ -171,10 +169,18 @@ Misskey対応にはMisskey Public API Bridgeが必要です。
 ```sh
 deno task check
 deno task fix
+deno task bundle
 ```
 
-公開APIは[`mod.ts`](./mod.ts)、実際にCosenseへ登録するentry pointは
-[`src/main.ts`](./src/main.ts)です。
+公開APIは[`mod.ts`](./mod.ts)です。`deno task bundle` で
+[`src/main.ts`](./src/main.ts) から `dist/scrapbox-url-customizer.js`
+を生成します。
+
+`main` へのプッシュ後、GitHub
+Actionsのテストとビルドが成功し、生成内容が変わった場合に `dist`
+ブランチを自動更新します。生成元のコミットIDは
+[配布履歴](https://github.com/yozba/scrapbox-url-customizer-extensions/commits/dist/)
+で確認できます。`dist` は配布専用で、`main` とは独立した履歴を持ちます。
 
 ## License
 

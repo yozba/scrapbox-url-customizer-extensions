@@ -6,9 +6,11 @@
     "./userscript": "./src/main.ts"
   },
   "tasks": {
+    "bundle": "deno bundle --frozen --platform browser --format iife --minify src/main.ts -o dist/scrapbox-url-customizer.js",
     "check": "deno fmt --check && deno lint && deno check mod.ts src/main.ts && deno test",
     "fix": "deno fmt && deno lint --fix && deno test"
   },
+  "exclude": ["dist/"],
   "compilerOptions": {
     "lib": [
       "esnext",

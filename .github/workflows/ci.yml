@@ -12,8 +12,61 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: denoland/setup-deno@v2
         with:
-          deno-version: v2.x
+          deno-version: v2.9.8
       - run: deno task check
+      - run: deno task bundle
+      - uses: actions/upload-artifact@v7
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          name: userscript
+          path: dist/scrapbox-url-customizer.js
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency: publish-dist
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+      - uses: actions/download-artifact@v8
+        with:
+          name: userscript
+          path: dist
+      - name: Publish changed bundle to dist
+        shell: bash
+        run: |
+          bundle=scrapbox-url-customizer.js
+          test -s "dist/$bundle"
+          if git show-ref --verify --quiet refs/remotes/origin/dist; then
+            git switch --track origin/dist
+          else
+            git switch --orphan dist
+          fi
+          cp "dist/$bundle" "$bundle"
+          git add -- "$bundle"
+          if git diff --cached --quiet; then
+            echo "Bundle unchanged."
+            exit 0
+          fi
+
+          main=$(git ls-remote --exit-code origin refs/heads/main | cut -f1)
+          if [[ "$main" != "$GITHUB_SHA" ]]; then
+            echo "Skipping superseded main commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Build UserScript from $GITHUB_SHA"
+          git push origin HEAD:refs/heads/dist
