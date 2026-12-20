@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Cosense X Auth Bridge
 // @namespace    https://github.com/yozba/scrapbox-url-customizer-extensions
-// @version      0.2.0
+// @version      0.3.0
 // @description  Exposes one cookie-isolated, read-only X post lookup to Cosense.
 // @author       yozba
 // @match        https://scrapbox.io/*
@@ -30,16 +30,16 @@
         method: "GET",
         url,
         headers,
-        anonymous: false,
+        anonymous: !headers.Authorization,
+        redirect: "error",
+        timeout: 15000,
         responseType: "text",
         fetch: true,
         onload: (result) => {
           if (result.status < 200 || result.status >= 300) {
             reject(
               new Error(
-                `X request failed: ${result.status} ${result.statusText}: ${
-                  String(result.responseText ?? result.response).slice(0, 300)
-                }`,
+                `X request failed: ${result.status} ${result.statusText}`,
               ),
             );
             return;
@@ -68,54 +68,97 @@
   const parseStringList = (source) =>
     source ? [...source.matchAll(/"([^"]+)"/g)].map((match) => match[1]) : [];
 
-  let queryInfoPromise;
-  const resolveTweetQueryInfo = () => {
-    queryInfoPromise ??= (async () => {
-      const html = await requestText("https://x.com/home");
-      const mainHash = html.match(/main\.([a-z0-9]+)\.js/i)?.[1];
-      if (!mainHash) throw new Error("Could not find X's current main bundle");
+  const parseQuery = (source) => {
+    const relay = source.match(
+      /params:\s*\{\s*id:\s*["'`]([\w-]+)["'`],\s*metadata:\s*\{[^{}]*\},\s*name:\s*["'`]TweetResultByRestId["'`]/,
+    );
+    if (relay) {
+      const params = source.slice(
+        relay.index + relay[0].length,
+        relay.index + 8000,
+      );
+      const provided =
+        params.match(/^[^{}]*providedVariables:\s*\{([^}]*)\}/)?.[1] ?? "";
+      const flags = Object.fromEntries(
+        [...provided.matchAll(/\b(__relay_internal__pv__\w+)\b/g)].map(
+          ([key]) => [key, key.includes("viewerisloggedin")],
+        ),
+      );
+      return { queryId: relay[1], flags, features: [], fieldToggles: [] };
+    }
 
-      const source = await requestText(
-        `https://abs.twimg.com/responsive-web/client-web/main.${mainHash}.js`,
-      );
-      const operation = 'operationName:"TweetResultByRestId"';
-      const operationIndex = source.indexOf(operation);
-      if (operationIndex < 0) {
-        throw new Error("Could not find TweetResultByRestId in X's bundle");
-      }
-      const section = source.slice(
-        Math.max(0, operationIndex - 300),
-        operationIndex + 12000,
-      );
-      const queryId = section.match(
-        /queryId:"([^"]+)",operationName:"TweetResultByRestId"/,
-      )?.[1];
-      if (!queryId) {
-        throw new Error("Could not find X's current tweet query ID");
-      }
-
-      const features = parseStringList(
-        section.match(/featureSwitches:\[(.*?)\]/)?.[1],
-      );
-      const fieldToggles = parseStringList(
-        section.match(/fieldToggles:\[(.*?)\]/)?.[1],
-      );
-      return { queryId, features, fieldToggles };
-    })();
-    return queryInfoPromise;
+    const legacy = source.match(
+      /queryId:\s*"([\w-]+)",\s*operationName:\s*"TweetResultByRestId"/,
+    );
+    if (!legacy) return;
+    const section =
+      source.slice(legacy.index + legacy[0].length, legacy.index + 12000)
+        .split(/queryId\s*:/, 1)[0];
+    return {
+      queryId: legacy[1],
+      features: parseStringList(
+        section.match(/featureSwitches:\s*\[([^\]]*)\]/)?.[1],
+      ),
+      fieldToggles: parseStringList(
+        section.match(/fieldToggles:\s*\[([^\]]*)\]/)?.[1],
+      ),
+    };
   };
+
+  const discoverQuery = async (tweetId) => {
+    // The /i/status and /home routes do not preload the tweet query.
+    const html = await requestText(`https://x.com/x/status/${tweetId}`);
+    const main = html.match(
+      /https:\/\/abs\.twimg\.com\/responsive-web\/client-web(?:-legacy)?\/main\.[\w-]+\.js/,
+    )?.[0];
+    if (main) {
+      const query = parseQuery(await requestText(main));
+      if (query) return query;
+    }
+
+    const chunks = html.match(/"routeChunkHrefs"\s*:\s*\[([^\]]*)\]/)?.[1];
+    const urls = [...new Set(parseStringList(chunks))].filter((url) =>
+      /^https:\/\/abs\.twimg\.com\/x-web\/x-web\/assets\/[\w.-]+\.js$/.test(url)
+    ).slice(0, 12);
+    // Read only the first few route chunks, never execute downloaded code.
+    for (let i = 0; i < urls.length; i += 4) {
+      const batch = await Promise.allSettled(
+        urls.slice(i, i + 4).map((url) => requestText(url).then(parseQuery)),
+      );
+      for (const item of batch) {
+        if (item.status === "fulfilled" && item.value) return item.value;
+      }
+    }
+    throw new Error(
+      `X tweet query not found (checked ${urls.length} route chunks)`,
+    );
+  };
+
+  let queryInfoPromise;
 
   const buildFlags = (keys) =>
     Object.fromEntries(keys.map((key) => [key, true]));
 
   const getTweet = async (tweetId) => {
-    if (!/^\d+$/.test(tweetId)) throw new TypeError("Invalid X post ID");
+    if (typeof tweetId !== "string" || !/^\d{1,20}$/.test(tweetId)) {
+      throw new TypeError("Invalid X post ID");
+    }
 
     const csrfToken = await getXCookie("ct0");
     if (!csrfToken) {
       throw new Error("X login cookie was not found; log in to x.com first");
     }
-    const { queryId, features, fieldToggles } = await resolveTweetQueryInfo();
+    const pending = queryInfoPromise ??= discoverQuery(tweetId);
+    try {
+      return await requestTweet(tweetId, csrfToken, await pending);
+    } catch (error) {
+      if (queryInfoPromise === pending) queryInfoPromise = undefined;
+      throw error;
+    }
+  };
+
+  const requestTweet = async (tweetId, csrfToken, info) => {
+    const { queryId, features, fieldToggles, flags } = info;
     const toggles = buildFlags(fieldToggles);
     if ("withGrokAnalyze" in toggles) toggles.withGrokAnalyze = false;
     if ("withDisallowedReplyControls" in toggles) {
@@ -127,12 +170,14 @@
     );
     url.searchParams.set(
       "variables",
-      JSON.stringify({
-        tweetId,
-        withCommunity: true,
-        includePromotedContent: false,
-        withVoice: true,
-      }),
+      JSON.stringify(
+        flags ? { restId: tweetId, withFocalTweet: true, ...flags } : {
+          tweetId,
+          withCommunity: true,
+          includePromotedContent: false,
+          withVoice: true,
+        },
+      ),
     );
     if (features.length > 0) {
       url.searchParams.set("features", JSON.stringify(buildFlags(features)));
@@ -151,7 +196,8 @@
       "X-Twitter-Client-Language": "ja",
     });
     const payload = JSON.parse(text);
-    const result = payload?.data?.tweetResult?.result;
+    const result = payload?.data?.tweetResult?.result ??
+      payload?.data?.tweet_result_by_rest_id?.result;
     if (!result) {
       const message = payload?.errors?.[0]?.message ??
         "X returned no tweet result";

@@ -178,7 +178,7 @@ Deno.test("X middleware uses anonymous syndication before authentication", async
     fetcher: (input, init) => {
       assertEquals(
         input.toString(),
-        "https://cdn.syndication.twimg.com/tweet-result?id=123&token=x",
+        "https://cdn.syndication.twimg.com/tweet-result?id=123&token=138spvehogpo",
       );
       assertEquals(init?.credentials, "omit");
       return Promise.resolve(Response.json({
@@ -204,9 +204,92 @@ Deno.test("X middleware uses anonymous syndication before authentication", async
   assertEquals(authenticatedCalls, 0);
 });
 
-Deno.test("X middleware reports both failures when the bridge is absent", async () => {
+Deno.test("Relay reads text, expands links and groups attachments by their shared range", () => {
+  const media = ["one", "two"].map((name) => ({
+    type: "PHOTO",
+    media_url_https: "https://pbs.twimg.com/media/" + name + ".jpg",
+    indices: [18, 32],
+  }));
+  const result = {
+    rest_id: "123",
+    core: { user_results: { result: { core: { screen_name: "alice" } } } },
+    details: {
+      full_text: "🎵 https://t.co/ab https://t.co/m",
+      created_at_ms: "1000",
+    },
+    url_entities: [{
+      url: "https://t.co/ab",
+      expanded_url: "https://example.com/",
+    }],
+    counts: { reply_count: 3 },
+    media_entities2: media,
+  };
+  const tweet = processAuthenticatedTweetResult({
+    data: { tweet_result_by_rest_id: { result: { tweet: result } } },
+  }, "123");
+  assertEquals(tweet.posted.getTime(), 1000);
+  assertEquals(tweet.replyCount, 3);
+  assertEquals(tweet.content, [
+    { type: "plain", text: "🎵 " },
+    { type: "url", url: new URL("https://example.com/") },
+    { type: "plain", text: " " },
+    {
+      type: "media",
+      media: media.map((item) => ({
+        type: "photo" as const,
+        url: new URL(item.media_url_https),
+      })),
+    },
+  ]);
+});
+
+Deno.test("Relay keeps media-only attachments without a t.co range", () => {
+  const tweet = processAuthenticatedTweetResult({
+    rest_id: "123",
+    core: { user_results: { result: { core: { screen_name: "alice" } } } },
+    details: { full_text: "" },
+    media_entities2: [{
+      type: "VIDEO",
+      video_info: {
+        variants: [{ url: "https://video.twimg.com/video.mp4", bitrate: 1500 }],
+      },
+    }],
+  });
+  assertEquals(tweet.content.at(-1), {
+    type: "media",
+    media: [{
+      type: "video",
+      url: new URL("https://video.twimg.com/video.mp4"),
+    }],
+  });
+});
+
+Deno.test("X uses anonymous oEmbed as a final text fallback", async () => {
+  const middleware = formatAuthenticatedTweet({
+    publicMiddleware: () => Promise.reject(new Error("403")),
+    getTweet: () => Promise.reject(new Error("query unavailable")),
+    fetcher: (input, init) => {
+      const url = new URL(input.toString());
+      assertEquals(url.origin, "https://publish.x.com");
+      assertEquals(url.searchParams.get("url"), "https://x.com/i/status/123");
+      assertEquals(init?.credentials, "omit");
+      return Promise.resolve(Response.json({
+        url: "https://x.com/alice/status/123",
+        html:
+          '<blockquote><p lang="en">A &amp; B<br>next <a href="https://t.co/xyz">pic.twitter.com/xyz</a></p>date</blockquote>',
+      }));
+    },
+  });
+  assertEquals(
+    await middleware(new URL("https://x.com/i/status/123")),
+    "> [@alice https://twitter.com/alice/status/123]\n> A & B\n> next https://t.co/xyz",
+  );
+});
+
+Deno.test("X reports all failures when the bridge is absent and oEmbed is restricted", async () => {
   const middleware = formatAuthenticatedTweet({
     publicMiddleware: () => Promise.reject(new Error("not public")),
+    fetcher: () => Promise.resolve(new Response(null, { status: 403 })),
   });
   await assertRejects(
     () =>

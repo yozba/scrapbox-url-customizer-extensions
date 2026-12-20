@@ -54,6 +54,9 @@ Tampermonkey内でCookieの `ct0` を読み取り、Xの固定APIにだけ送信
 Cookie文字列をCosenseページへ公開・保存しません。利用するには同じブラウザで
 `https://x.com/` へログインし、Cookie読み取り権限を許可します。
 
+Xの新しい配信形式に対応するには、Cosense側のUserScriptを再生成し、
+TampermonkeyのX Auth Bridgeも0.3.0以降に更新してください。
+
 **インストール:**
 [x-auth-bridge.user.js](https://raw.githubusercontent.com/yozba/scrapbox-url-customizer-extensions/main/userscripts/x-auth-bridge.user.js)
 
@@ -99,11 +102,14 @@ MiBを超えるレスポンスも 拒否します。
 - 末尾の空行を取り除き、画像は一行に空白なしで並べます。
 - 認証不要の取得を先に試し、失敗した場合だけX Auth Bridgeを使用します。
 - 公開取得が年齢制限のログイン案内を返した場合も、X Auth Bridgeで再取得します。
+- どちらでも取得できない場合は、X公式のoEmbedで公開本文とリンクの取得を試します。
+  この場合、添付画像や動画の再アップロードは行いません。
 - 64 MiB以下の動画はGyazoとCosenseストレージへの保存を試し、それを超える動画は
   元のMP4 URLを使用します。
 
-XのウェブAPIは非公開仕様です。クエリIDはXの配信中JavaScriptから初回に解決しますが、
-APIの形や認証方法が変更された場合は利用できなくなる可能性があります。
+X Auth Bridgeは、投稿ページと配信中のJavaScriptをCookieなしで読み取り、
+投稿取得用のクエリIDを特定します。取得に失敗した場合、次の展開時に再取得します。
+XのウェブAPIは非公開仕様のため、仕様変更で利用できなくなる可能性があります。
 
 ### Bluesky
 
