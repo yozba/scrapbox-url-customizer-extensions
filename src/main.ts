@@ -1,4 +1,4 @@
-import type { Scrapbox } from "jsr:@cosense/types@^0.10.10/userscript";
+import type { Scrapbox } from "jsr:@cosense/types@^0.12.1/userscript";
 import {
   convert,
   convertGyazoURL,

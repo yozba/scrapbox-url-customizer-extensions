@@ -1,14 +1,12 @@
 /**
  * Centralized Cosense UserScript helpers.
  *
- * Keep all @cosense/std subpath imports in this file. The package exposes DOM
- * and REST helpers from separate entry points, so its version appears twice
- * here but nowhere else in the application source.
+ * Keep the version aligned across the DOM, REST and procedure entry points.
  */
-export { insertText } from "jsr:@cosense/std@^0.29.16/browser/dom";
+export { insertText } from "jsr:@cosense/std@^0.33.0/browser/dom";
 export {
   getGyazoToken,
   getProject,
   getTweetInfo,
-  uploadToGCS,
-} from "jsr:@cosense/std@^0.29.16/rest";
+} from "jsr:@cosense/std@^0.33.0/rest";
+export { uploadToGCS } from "jsr:@cosense/std@^0.33.0/unstable-procedure";

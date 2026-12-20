@@ -2,24 +2,26 @@
   "version": "5",
   "specifiers": {
     "jsr:@core/iterutil@0.9": "0.9.0",
-    "jsr:@core/unknownutil@4": "4.3.0",
     "jsr:@core/unknownutil@^4.3.0": "4.3.0",
-    "jsr:@cosense/std@~0.29.16": "0.29.16",
-    "jsr:@cosense/types@0.10": "0.10.10",
-    "jsr:@cosense/types@~0.10.10": "0.10.10",
+    "jsr:@cosense/std@0.33": "0.33.0",
+    "jsr:@cosense/types@0.12": "0.12.1",
+    "jsr:@cosense/types@~0.12.1": "0.12.1",
     "jsr:@std/assert@^1.0.19": "1.0.19",
-    "jsr:@std/async@^1.0.11": "1.5.1",
-    "jsr:@std/encoding@1": "1.0.11",
+    "jsr:@std/async@^1.5.1": "1.5.1",
+    "jsr:@std/encoding@^1.0.11": "1.0.11",
     "jsr:@std/html@^1.0.7": "1.0.7",
     "jsr:@std/http@^1.0.13": "1.1.4",
+    "jsr:@std/http@^1.1.4": "1.1.4",
     "jsr:@std/internal@^1.0.12": "1.0.14",
     "jsr:@std/json@^1.0.1": "1.1.0",
+    "jsr:@std/json@^1.1.0": "1.1.0",
+    "jsr:@std/testing@^1.0.21": "1.0.21",
     "jsr:@std/testing@^1.0.9": "1.0.21",
     "jsr:@takker/gyazo@~0.4.1": "0.4.1",
     "jsr:@takker/md5@0.1": "0.1.0",
-    "jsr:@takker/scrapbox-url-customizer@~0.4.8": "0.4.8",
-    "npm:option-t@51": "51.1.1",
-    "npm:option-t@^49.3.0": "49.3.0"
+    "jsr:@takker/scrapbox-url-customizer@~0.4.10": "0.4.10",
+    "npm:option-t@53": "53.0.0",
+    "npm:option-t@^56.1.2": "56.1.2"
   },
   "jsr": {
     "@core/iterutil@0.9.0": {
@@ -28,20 +30,23 @@
     "@core/unknownutil@4.3.0": {
       "integrity": "538a3687ffa81028e91d148818047df219663d0da671d906cecd165581ae55cc"
     },
-    "@cosense/std@0.29.16": {
-      "integrity": "689175169afcdc42b1bb65a23d3fbc6924fa58ab1cb42bfd1b532be6f5637b2e",
+    "@cosense/std@0.33.0": {
+      "integrity": "897f725dd4930b6a1b5e0c8cb9a84ff887814ced1b27d3c9caf7d38e3786512c",
       "dependencies": [
         "jsr:@core/iterutil",
-        "jsr:@core/unknownutil@4",
-        "jsr:@cosense/types@0.10",
+        "jsr:@core/unknownutil",
+        "jsr:@cosense/types@0.12",
         "jsr:@std/async",
         "jsr:@std/encoding",
+        "jsr:@std/http@^1.1.4",
+        "jsr:@std/json@^1.1.0",
+        "jsr:@std/testing@^1.0.21",
         "jsr:@takker/md5",
-        "npm:option-t@51"
+        "npm:option-t@^56.1.2"
       ]
     },
-    "@cosense/types@0.10.10": {
-      "integrity": "16575916902f22a7d401edbd2305324cfcb378aa2bc39a4fef7ba81a1c84a0a1"
+    "@cosense/types@0.12.1": {
+      "integrity": "965d2e3b1a865ef4401a155b24bd147e42e31e578506c24a83c394297a2f01dc"
     },
     "@std/assert@1.0.19": {
       "integrity": "eaada96ee120cb980bc47e040f82814d786fe8162ecc53c91d8df60b8755991e",
@@ -73,32 +78,32 @@
     "@takker/gyazo@0.4.1": {
       "integrity": "cf1125720a6c209cb3aea867f439cb38bc5f017dc12c6e9f182187d62bdcb629",
       "dependencies": [
-        "jsr:@std/http",
-        "jsr:@std/json",
-        "jsr:@std/testing"
+        "jsr:@std/http@^1.0.13",
+        "jsr:@std/json@^1.0.1",
+        "jsr:@std/testing@^1.0.9"
       ]
     },
     "@takker/md5@0.1.0": {
       "integrity": "4c423d8247aadf7bcb1eb83c727bf28c05c21906e916517395d00aa157b6eae0"
     },
-    "@takker/scrapbox-url-customizer@0.4.8": {
-      "integrity": "6406ce58061e356f2dcee00f4b407b671a1046ca0a5519c74f59d0c2c898763e",
+    "@takker/scrapbox-url-customizer@0.4.10": {
+      "integrity": "116f8844c5b3c3c4e6cb92c6ab154062d606759033c9740f6a67552877c12973",
       "dependencies": [
-        "jsr:@core/unknownutil@^4.3.0",
+        "jsr:@core/unknownutil",
         "jsr:@cosense/std",
-        "jsr:@cosense/types@~0.10.10",
+        "jsr:@cosense/types@0.12",
         "jsr:@std/html",
         "jsr:@takker/gyazo",
-        "npm:option-t@^49.3.0"
+        "npm:option-t@53"
       ]
     }
   },
   "npm": {
-    "option-t@49.3.0": {
-      "integrity": "sha512-MQFSbqNnjEzQahREx7r1tESmK2UctFK+zmwmnHpBHROJvoRGM9tDMWi53B6ePyFJyAiggRRV9cuXedkpLBeC8w=="
+    "option-t@53.0.0": {
+      "integrity": "sha512-qsyo1cFXfUN1MVnxTrpcy+V4tJYEBvEQmeiDkC6m5W/V2JiNfs4V/qXmDGZg4k9XRR1EWkv3jT8TXSZnhGPBLA=="
     },
-    "option-t@51.1.1": {
-      "integrity": "sha512-Ww13j9NVqnGpxsaSr1y0o35Xq1WcopAeJkAbk9DWlKRBgFKYLuJwEU1GzWUtkhBhRQY0st5kfdtT02JO6YqEEw=="
+    "option-t@56.1.2": {
+      "integrity": "sha512-FEEXXhblMiDmQbXC/mBUT9VTHKt2V7nIWXEgPPsBP8bZXq4w3sejmWGPdZ+zoKL6GzQLRyYUeV6ZQ1zWH8GIUw=="
     }
   }
 }
